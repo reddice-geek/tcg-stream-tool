@@ -8,7 +8,24 @@ use std::{
 use tauri::State;
 use tiny_http::{Header, Response, Server, StatusCode};
 
-const OVERLAY_TOKEN: &str = "tcg-9f2c7a81-reddice";
+// Jeton unique par installation, conservé pour que le lien OBS reste valable.
+fn overlay_token() -> &'static str {
+    static TOKEN: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    TOKEN.get_or_init(|| {
+        use std::hash::{BuildHasher, Hasher};
+        let base = std::env::var_os("APPDATA").or_else(|| std::env::var_os("HOME"))
+            .map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        let file = base.join("tcg-stream-tool").join("overlay-token");
+        if let Ok(t) = std::fs::read_to_string(&file) {
+            if t.len() == 32 && t.chars().all(|c| c.is_ascii_hexdigit()) { return t; }
+        }
+        let rnd = || std::collections::hash_map::RandomState::new().build_hasher().finish();
+        let t = format!("{:016x}{:016x}", rnd(), rnd());
+        if let Some(dir) = file.parent() { let _ = std::fs::create_dir_all(dir); }
+        let _ = std::fs::write(&file, &t);
+        t
+    })
+}
 const OVERLAY_PORT: u16 = 17891;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -93,7 +110,7 @@ h1{{font-size:30px;margin:5px 0 10px;line-height:1.05}} .stats{{display:flex;gap
 const stateUrl='http://127.0.0.1:{port}/state/{token}';
 async function tick(){{try{{const r=await fetch(stateUrl,{{cache:'no-store'}});const s=await r.json();const c=document.getElementById('card');c.style.display=s.visible?'flex':'none';if(!s.visible)return;name.textContent=s.name||'';badge.textContent=s.badge||'TCG';subtitle.textContent=s.subtitle||'';art.src=s.image_url||'';art.style.display=s.image_url?'block':'none';atk.textContent=s.atk==null?'ATK —':'ATK '+s.atk;def.textContent=s.def==null?'DEF —':'DEF '+s.def;}}catch(e){{}}}};
 setInterval(tick,250);tick();
-</script></body></html>"#, port=OVERLAY_PORT, token=OVERLAY_TOKEN)
+</script></body></html>"#, port=OVERLAY_PORT, token=overlay_token())
 }
 
 fn start_overlay_server(shared: OverlayShared) {
@@ -102,9 +119,9 @@ fn start_overlay_server(shared: OverlayShared) {
         let Ok(server) = Server::http(&addr) else { return; };
         for request in server.incoming_requests() {
             let url = request.url().to_string();
-            if url == format!("/overlay/{}", OVERLAY_TOKEN) {
+            if url == format!("/overlay/{}", overlay_token()) {
                 let _ = request.respond(html_response(overlay_html()));
-            } else if url == format!("/state/{}", OVERLAY_TOKEN) {
+            } else if url == format!("/state/{}", overlay_token()) {
                 let state = shared.0.lock().map(|s| s.clone()).unwrap_or_default();
                 let body = serde_json::to_string(&state).unwrap_or_else(|_| "{}".into());
                 let mut resp = json_response(body);
@@ -121,8 +138,8 @@ fn start_overlay_server(shared: OverlayShared) {
 #[tauri::command]
 fn overlay_info() -> OverlayInfo {
     OverlayInfo {
-        url: format!("http://127.0.0.1:{}/overlay/{}", OVERLAY_PORT, OVERLAY_TOKEN),
-        state_url: format!("http://127.0.0.1:{}/state/{}", OVERLAY_PORT, OVERLAY_TOKEN),
+        url: format!("http://127.0.0.1:{}/overlay/{}", OVERLAY_PORT, overlay_token()),
+        state_url: format!("http://127.0.0.1:{}/state/{}", OVERLAY_PORT, overlay_token()),
     }
 }
 
@@ -301,7 +318,7 @@ fn open_product_to_card(game: &str, root: &Value) -> CardResult {
 }
 
 #[tauri::command]
-async fn scan_open_tcg(game: String, image_data_url: String) -> Result<UniversalScanResult, String> {
+async fn scan_open_tcg(game: String, image_data_url: String) -> Result<Vec<UniversalScanResult>, String> {
     let (game_id, _) = open_tcg_game(&game).ok_or_else(|| "Ce TCG n'est pas disponible dans le scanner visuel public".to_string())?;
     if !image_data_url.starts_with("data:image/") { return Err("Image caméra invalide".into()); }
     if image_data_url.len() > 140_000 { return Err("Image trop volumineuse pour le scanner public (100 Ko maximum)".into()); }
@@ -316,19 +333,19 @@ async fn scan_open_tcg(game: String, image_data_url: String) -> Result<Universal
         .send().await.map_err(|e| format!("Scanner visuel indisponible : {}",e))?;
     if !scan.status().is_success() { return Err(format!("Scanner visuel HTTP {}",scan.status())); }
     let scan_json: Value = scan.json().await.map_err(|e| e.to_string())?;
-    let best = scan_json.get("results").and_then(Value::as_array).and_then(|a| a.first())
-        .ok_or_else(|| "Aucune correspondance visuelle trouvée pour cette carte".to_string())?;
-    let product_id = best.get("product_id").and_then(Value::as_u64)
-        .ok_or_else(|| "Réponse scanner sans identifiant produit".to_string())?;
-    let score = best.get("score").and_then(Value::as_f64)
-        .or_else(|| best.get("score").and_then(Value::as_u64).map(|x| x as f64)).unwrap_or(0.0);
-
-    let product_url = format!("https://openapi.tcgtracking.com/v1/products/{}", product_id);
-    let product_resp = client.get(product_url).send().await.map_err(|e| e.to_string())?;
-    if !product_resp.status().is_success() { return Err(format!("Fiche carte HTTP {}",product_resp.status())); }
-    let product_json: Value = product_resp.json().await.map_err(|e| e.to_string())?;
-    let card = open_product_to_card(&game, &product_json);
-    Ok(UniversalScanResult { card, score, product_id })
+    let results = scan_json.get("results").and_then(Value::as_array)
+        .ok_or_else(|| "Aucune correspondance visuelle".to_string())?;
+    let mut out = Vec::new();
+    for item in results.iter().take(5) {
+        let Some(product_id) = item.get("product_id").and_then(Value::as_u64) else { continue };
+        let score = item.get("score").and_then(Value::as_f64).unwrap_or(0.0);
+        let url = format!("https://openapi.tcgtracking.com/v1/products/{}", product_id);
+        let Ok(resp) = client.get(url).send().await else { continue };
+        if !resp.status().is_success() { continue; }
+        let Ok(body) = resp.json::<Value>().await else { continue };
+        out.push(UniversalScanResult { card: open_product_to_card(&game, &body), score, product_id });
+    }
+    Ok(out)
 }
 
 fn pokemon_card_from_value(card: &Value) -> CardResult {

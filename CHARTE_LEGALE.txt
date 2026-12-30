@@ -1,20 +1,23 @@
-CHARTE D’UTILISATION ET LICENCE UTILISATEUR FINAL (EULA)
+﻿CHARTE D’UTILISATION ET LICENCE UTILISATEUR FINAL (EULA)
 TCG STREAM TOOL
-Version 2.0.1 — 29 octobre 2026
+Version 2.1.0 — 30 décembre 2026
 © 2026 Reddice Geek — Tous droits réservés pour les éléments appartenant à Reddice Geek.
 
+────────────────────────────────────────────────────────────
 1. ÉDITEUR ET CONTACT
 
 TCG STREAM TOOL est développé et distribué gratuitement par Reddice Geek.
 Dépôt du projet : https://github.com/reddice-geek/tcg-stream-tool
 Contact : reddice.geek@gmail.com
 
+────────────────────────────────────────────────────────────
 2. OBJET DU LOGICIEL
 
 TCG STREAM TOOL est un outil destiné notamment aux streameurs et créateurs de contenu qui souhaitent présenter des cartes de jeux de cartes à collectionner (TCG) à l’écran. Selon les fonctionnalités et les catalogues pris en charge, il peut utiliser une caméra pour aider à reconnaître une carte et afficher des informations correspondantes.
 
-Le projet vise notamment des jeux tels que Naruto Mythos, Magic: The Gathering, Yu-Gi-Oh!, Pokémon, One Piece, Dragon Ball, Digimon, Lorcana et d’autres TCG compatibles. La prise en charge de chaque jeu dépend de la version du logiciel et des sources de données disponibles.
+Le sélecteur de jeux de la version installée indique les jeux proposés. La prise en charge de chaque jeu dépend des sources de données disponibles.
 
+────────────────────────────────────────────────────────────
 3. GRATUITÉ ET USAGE AUTORISÉ
 
 Le logiciel est fourni gratuitement. Aucun achat n’est requis pour le télécharger ou l’utiliser.
@@ -28,6 +31,7 @@ Sauf autorisation écrite préalable de Reddice Geek, sont exclus de cette autor
 
 La diffusion d’un stream ou d’une vidéo qui génère des revenus, bénéficie de sponsors, de dons, d’abonnements payants ou d’une autre forme de rémunération ne constitue pas un usage non rémunéré. Si vous souhaitez utiliser le logiciel dans ce cadre, demandez d’abord une autorisation écrite à Reddice Geek.
 
+────────────────────────────────────────────────────────────
 4. PROPRIÉTÉ INTELLECTUELLE ET REDISTRIBUTION
 
 Le code, les éléments graphiques, le nom et le logo propres à TCG STREAM TOOL restent soumis aux droits applicables et aux licences des composants utilisés. Les droits sur les éléments appartenant à Reddice Geek sont réservés.
@@ -40,20 +44,23 @@ Sauf autorisation écrite ou licence applicable qui l’autorise, vous ne devez 
 
 Le code source publié sur GitHub peut être soumis à une licence distincte si un fichier de licence est présent dans le dépôt. En cas de différence, les conditions de cette licence s’appliquent au code qu’elle couvre.
 
+────────────────────────────────────────────────────────────
 5. MARQUES ET CONTENUS DES JEUX TCG
 
 Les noms de jeux, marques, logos, illustrations et visuels de cartes cités ou affichés par le logiciel appartiennent à leurs titulaires respectifs. Leur mention sert à identifier les jeux et les cartes pris en charge.
 
 TCG STREAM TOOL et Reddice Geek ne prétendent pas être affiliés, approuvés ou sponsorisés par les éditeurs des jeux cités, sauf indication explicite contraire. L’utilisateur reste responsable du respect des conditions d’utilisation des services tiers et des droits associés aux contenus qu’il diffuse.
 
+────────────────────────────────────────────────────────────
 6. FONCTIONNEMENT, DONNÉES ET SERVICES TIERS
 
 Les résultats de reconnaissance sont fournis à titre d’aide et peuvent être incomplets ou incorrects. La qualité dépend notamment de l’éclairage, de la mise au point, de l’angle de la caméra, de l’état de la carte et des catalogues accessibles.
 
-Selon la fonctionnalité utilisée, le logiciel peut effectuer des requêtes vers des API ou des catalogues tiers pour rechercher des informations de cartes. Le scan manuel peut transmettre une image à un service distant de reconnaissance visuelle ; le scan automatique est conçu pour rester local. L’utilisation d’un service distant est soumise aux conditions et à la politique de confidentialité de ce service.
+Selon la fonctionnalité utilisée, le logiciel peut effectuer des requêtes vers des API ou des catalogues tiers pour rechercher des informations de cartes. Pour les jeux pris en charge par la reconnaissance visuelle, le scan manuel comme le scan automatique transmettent une image de la caméra au service distant tcgtracking.com. L’utilisation d’un service distant est soumise aux conditions et à la politique de confidentialité de ce service.
 
 N’envoyez pas d’image contenant des informations personnelles ou confidentielles. Consultez la documentation du projet pour connaître les services externes effectivement utilisés dans la version installée. Reddice Geek ne peut pas garantir la disponibilité, l’exactitude ou la pérennité des services tiers.
 
+────────────────────────────────────────────────────────────
 7. ABSENCE DE GARANTIE ET LIMITATION DE RESPONSABILITÉ
 
 Le logiciel est fourni gratuitement « en l’état », dans la limite autorisée par la loi. Aucune garantie n’est donnée quant à l’absence d’erreurs, à la disponibilité permanente, à la compatibilité avec tous les matériels ou à l’exactitude de chaque résultat de reconnaissance.
@@ -62,21 +69,24 @@ Dans la limite autorisée par la loi, Reddice Geek ne peut être tenu responsabl
 
 L’utilisateur est invité à tester le logiciel avant une diffusion importante et à conserver ses propres sauvegardes et solutions de secours.
 
+────────────────────────────────────────────────────────────
 8. MISES À JOUR ET FIN D’UTILISATION
 
 Des mises à jour peuvent être publiées sur GitHub. Elles ne sont pas garanties à une fréquence déterminée et peuvent modifier les fonctionnalités, les exigences techniques ou les services utilisés.
 
 Vous pouvez cesser d’utiliser le logiciel à tout moment et le désinstaller. En cas de violation des présentes conditions, l’autorisation d’utilisation peut être suspendue ou prendre fin, sous réserve des règles légales applicables.
 
+────────────────────────────────────────────────────────────
 9. ACCEPTATION
 
 En cochant la case d’acceptation dans l’installateur et en poursuivant l’installation, vous confirmez avoir lu et accepté cette charte.
 
 Si vous n’acceptez pas ces conditions, n’installez pas et n’utilisez pas le logiciel.
 
+────────────────────────────────────────────────────────────
 10. DROIT APPLICABLE
 
 La présente charte est soumise au droit français, sous réserve des règles impératives applicables à l’utilisateur. Tout différend sera traité par les juridictions compétentes déterminées selon les règles de droit applicables.
 
-Dernière mise à jour : 29 octobre 2026
+Dernière mise à jour : 30 décembre 2026
 © 2026 Reddice Geek

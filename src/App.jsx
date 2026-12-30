@@ -189,6 +189,7 @@ export default function App(){
   const [detectionOn,setDetectionOn] = useState(localStorage.getItem('auto_detection') === '1');
   const [detecting,setDetecting] = useState(false);
   const [lastOcr,setLastOcr] = useState('');
+  const [candidates,setCandidates] = useState([]);
   const [lastDetected,setLastDetected] = useState('');
   const [autoOverlay,setAutoOverlay] = useState(localStorage.getItem('auto_overlay') === '1');
   const [selectedTcg,setSelectedTcg] = useState(localStorage.getItem('scan_tcg') || 'ygo');
@@ -297,6 +298,7 @@ export default function App(){
   useEffect(()=>{
     localStorage.setItem('scan_tcg',selectedTcg);
     setLastOcr('');
+    setCandidates([]);
     setLastDetected('');
     setQuery('');
     setCard(null);
@@ -935,12 +937,27 @@ export default function App(){
       const allText=`${topRead.text}\n${bottomRead.text}\n${fullRead.text}`;
       let found=parseUniversalCard(fullRead.text,topRead.text,bottomRead.text,captured);
       let visualMatch = false;
+      setCandidates([]);
       // Tentative d'identification visuelle dans la base distante du jeu sélectionné.
       // En cas d'indisponibilité réseau/API, le scanner OCR local reste disponible.
       if(selectedTcg !== 'naruto') {
         try {
           const apiImage = captureCardImageForApi();
-          const match = await invoke('scan_open_tcg', { game: selectedTcg, imageDataUrl: apiImage });
+          const matches = await invoke('scan_open_tcg', { game: selectedTcg, imageDataUrl: apiImage });
+          // Une proposition n'est retenue que si le texte lu sur la carte la confirme.
+          const flat = v => String(v||'').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'');
+          const seen = flat(allText);
+          const ranked = matches.map(m => ({ m, pts:
+            (flat(m.card.id).length>=4 && seen.includes(flat(m.card.id)) ? 2 : 0) +
+            (flat(m.card.name).length>=4 && seen.includes(flat(m.card.name)) ? 1 : 0) }))
+            .sort((a,b)=>b.pts-a.pts);
+          const match = ranked[0]?.pts>0 && ranked[0].pts>(ranked[1]?.pts ?? 0) ? ranked[0].m : null;
+          if(!match && matches.length){
+            setCandidates(matches.map(m=>({ ...m.card, image_url: m.card.image_url || captured, detected_game: selectedTcg })));
+            autoCandidateRef.current={key:'',hits:0,at:0};
+            setLastOcr('Carte incertaine : choisis la bonne ci-dessous');
+            return;
+          }
           if(match?.card?.name && match.card.name !== 'Carte reconnue') {
             found = { ...found, ...match.card, image_url: match.card.image_url || captured, source: 'Identification visuelle + base de cartes', detected_game: selectedTcg };
             visualMatch = true;
@@ -958,7 +975,7 @@ export default function App(){
       const readName=pickCardName(topRead.text,fullRead.text);
 
       if(!visualMatch && readName && readName!=='Carte scannée') found.name=readName;
-      if(!visualMatch || reference) found.reference=reference || found.reference || '';
+      if(!visualMatch) found.reference=reference || found.reference || '';
       found.image_url=visualMatch ? (found.image_url || captured) : captured;
       if(!visualMatch) {
         found.source='Lecture caméra + OCR local';
@@ -1219,6 +1236,7 @@ export default function App(){
           <button className="primary full scan-main" disabled={!cameraOn || detecting} onClick={()=>scanCameraCard({automatic:false})}>{detecting?'Analyse…':'SCANNER MAINTENANT'}</button>
           <label className="checkline"><input type="checkbox" checked={autoOverlay} onChange={e=>setAutoOverlay(e.target.checked)}/><span>{tr.autoOverlay}</span></label>
           <small>La caméra vérifie d’abord qu’une carte complète est présente. Le nom et la référence sont lus, puis lus directement sur la carte avant l’overlay.</small>
+          {candidates.length>0 && <div>{candidates.map((c,i)=><button key={i} className="primary full" onClick={async()=>{setCard(c);setQuery(c.name);setCandidates([]);if(autoOverlay) await showCardOnOverlay(c);}}>{c.name} • {c.id}</button>)}</div>}
           <div className="ocr-box"><span>OCR / CODE</span><b>{lastOcr || '—'}</b></div>
           {lastDetected && <div className="detected-box"><span>{tr.detected}</span><b>{lastDetected}</b></div>}
         </div>
